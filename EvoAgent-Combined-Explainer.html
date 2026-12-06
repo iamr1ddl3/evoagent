@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvoAgent — DSPy Self-Improvement Loop · Combined Interview Prep</title>
+<style>
+  :root {
+    --bg: #06080E; --panel: #0d1119; --panel-2: #131824; --line: #232a3a;
+    --text: #e6e9f0; --muted: #8b93a7; --accent: #7f77dd; --teal: #5dcaa5;
+    --amber: #ef9f27; --coral: #d85a30; --blue: #378add; --pink: #d4537e;
+    --radius: 12px; --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6;
+    background-image: radial-gradient(circle at 1px 1px, #ffffff08 1px, transparent 0); background-size: 22px 22px; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 32px 20px 80px; }
+  header .kicker { font-family: var(--mono); font-size: 12px; color: var(--teal); letter-spacing: .12em; text-transform: uppercase; }
+  header h1 { font-size: 30px; font-weight: 600; margin: 6px 0; letter-spacing: -0.02em; }
+  header p { color: var(--muted); margin: 0; font-size: 15px; max-width: 720px; }
+  .thesis { background: #5dcaa510; border: 1px solid #5dcaa540; border-radius: 10px; padding: 14px 16px; margin: 18px 0 4px; font-size: 14px; }
+  .thesis b { color: var(--teal); }
+
+  .proj-tabs { display: flex; gap: 8px; margin: 24px 0 20px; flex-wrap: wrap; }
+  .proj-tab { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel);
+    color: var(--muted); cursor: pointer; font-size: 14px; font-weight: 500; transition: all .15s; }
+  .proj-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .proj-tab:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+  .proj-tab .sub-lbl { display: block; font-size: 11px; font-weight: 400; opacity: .8; margin-top: 1px; }
+
+  .nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+  .nav button { padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2);
+    color: var(--muted); cursor: pointer; font-size: 13px; transition: all .12s; }
+  .nav button.active { color: var(--text); border-color: var(--accent); background: #7f77dd22; }
+  .nav button:hover { color: var(--text); }
+
+  section.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+  h2 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  h3 { font-size: 15px; font-weight: 600; margin: 22px 0 10px; color: var(--teal); }
+
+  .pipe { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+  .step { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 100px; flex: 1; position: relative; }
+  .step .n { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .step .t { font-size: 13px; font-weight: 500; margin-top: 2px; }
+  .step .d { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .arrow { align-self: center; color: var(--line); font-size: 18px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; margin-top: 6px; }
+  .tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .tile .v { font-size: 24px; font-weight: 600; font-family: var(--mono); }
+  .tile .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tile.good .v { color: var(--teal); }
+  .tile.warn .v { color: var(--amber); }
+  .tile.bad .v { color: var(--coral); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.k { color: var(--teal); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  td.pos { color: var(--teal); } td.neg { color: var(--coral); }
+
+  ul.clean { margin: 6px 0; padding-left: 20px; }
+  ul.clean li { margin: 5px 0; font-size: 14px; }
+  ol.clean { margin: 6px 0; padding-left: 20px; }
+  ol.clean li { margin: 6px 0; font-size: 14px; }
+  code { font-family: var(--mono); background: #ffffff0d; padding: 1px 6px; border-radius: 4px; font-size: 12px; color: var(--teal); }
+
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-family: var(--mono); }
+  .pill.a { background: #7f77dd22; color: #afa9ec; }
+  .pill.b { background: #5dcaa522; color: #9fe1cb; }
+
+  .flash { background: #ef9f2712; border: 1px solid #ef9f2740; border-radius: 10px; padding: 12px 14px; font-size: 13px; margin: 12px 0; }
+  .flash b { color: var(--amber); }
+  .flash.gap { background: #d8301012; border-color: #d8301040; }
+  .flash.gap b { color: var(--coral); }
+  .flash.win { background: #5dcaa510; border-color: #5dcaa540; }
+  .flash.win b { color: var(--teal); }
+
+  .eli5 { background: #378add12; border: 1px solid #378add40; border-left: 4px solid var(--blue);
+    border-radius: 8px; padding: 14px 16px; margin: 14px 0; font-size: 14px; line-height: 1.65; }
+  .eli5 .tag { display: inline-block; font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--blue); margin-bottom: 6px; }
+  .eli5 b { color: #a9cff2; }
+  .eli5 .analogy { color: #c4cad8; font-style: italic; }
+  .fp-note { font-size: 12px; color: var(--muted); margin: 4px 0 16px; }
+
+  .five { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 12px; }
+  .five .q { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .five .q .badge { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-family: var(--mono); font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+  .five .q.c1 .badge { background: #d4537e33; color: #ed93b1; }
+  .five .q.c2 .badge { background: #ef9f2733; color: #fac775; }
+  .five .q.c3 .badge { background: #5dcaa533; color: #9fe1cb; }
+  .five .q.c4 .badge { background: #378add33; color: #85b7eb; }
+  .five .q.c5 .badge { background: #7f77dd33; color: #afa9ec; }
+  .five .q .t { font-weight: 600; font-size: 14px; }
+  .five .q .m { font-size: 12px; color: var(--muted); margin-top: 3px; font-style: italic; }
+  .five .q .d { font-size: 12.5px; color: #c4cad8; margin-top: 8px; }
+
+  .chain { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin: 10px 0; }
+  .chain .link { flex: 1; min-width: 120px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .chain .link .l { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--coral); }
+  .chain .link .v { font-size: 12.5px; margin-top: 3px; }
+  .chain .sep { align-self: center; color: var(--line); font-size: 16px; }
+  .lead { font-size: 14px; color: #c4cad8; }
+
+  .view { display: none; } .view.active { display: block; }
+  .sec { display: none; } .sec.active { display: block; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">EvoAgent · DSPy self-improvement · combined prep</div>
+    <h1>EvoAgent — Interview Explainer</h1>
+    <p>Two views of one project. <b style="color:var(--text)">Features</b> = what it is and how it works. <b style="color:var(--text)">Production</b> = how it fails, what it costs, what you're trading. Toggle below.</p>
+    <div class="thesis"><b>One-breath pitch:</b> a DSPy self-improvement layer that reads CodeOrch's Langfuse failure traces, classifies modes with a Reflector, compiles a candidate Planner prompt with MIPROv2 against an anti-biased LLM-as-judge metric, and enforces a pre-committed held-out ship gate — which returned <b style="color:var(--coral)">don't ship</b>, and that negative result is the strongest finding.</div>
+  </header>
+
+  <div class="proj-tabs">
+    <button class="proj-tab active" data-view="feat">Feature view<span class="sub-lbl">what it is · how it works</span></button>
+    <button class="proj-tab" data-view="prod">Production view<span class="sub-lbl">breaks · cost · trade-offs</span></button>
+    <button class="proj-tab" data-view="fp">First principles<span class="sub-lbl">from the ground up · why it exists</span></button>
+  </div>
+
+  <!-- ================= FEATURE VIEW ================= -->
+  <div class="view active" id="view-feat">
+    <div class="nav" data-for="feat">
+      <button class="active" data-sec="f-flow">Pipeline</button>
+      <button data-sec="f-reflector">Reflector</button>
+      <button data-sec="f-planner">DSPy Planner</button>
+      <button data-sec="f-judge">Judge metric</button>
+      <button data-sec="f-mipro">MIPRO + split</button>
+      <button data-sec="f-result">Result + gate</button>
+      <button data-sec="f-adr">ADRs</button>
+      <button data-sec="f-deep">Deep cuts</button>
+    </div>
+
+    <section class="card sec active" id="f-flow">
+      <h2>What it is, in one breath</h2>
+      <p class="sub">Reads failure traces → classifies modes → compiles a candidate prompt → gates ship-or-don't on a held-out benchmark. A meta-system that improves another system's prompts.</p>
+      <div class="pipe">
+        <div class="step"><div class="n">1</div><div class="t">Langfuse traces</div><div class="d">level=ERROR, codeorch tag</div></div><div class="arrow">›</div>
+        <div class="step"><div class="n">2</div><div class="t">Reflector</div><div class="d">Sonnet 4.6 · classify modes</div></div><div class="arrow">›</div>
+        <div class="step"><div class="n">3</div><div class="t">baseline</div><div class="d">Haiku · judge metric · 0.867</div></div><div class="arrow">›</div>
+        <div class="step"><div class="n">4</div><div class="t">MIPROv2 compile</div><div class="d">stratified 6/4 split</div></div><div class="arrow">›</div>
+        <div class="step"><div class="n">5</div><div class="t">held-out benchmark</div><div class="d">4×3×2</div></div><div class="arrow">›</div>
+        <div class="step"><div class="n">6</div><div class="t">ship gate</div><div class="d">Δ&gt;0 AND var&lt;0.05?</div></div>
+      </div>
+      <h3>3 components · 4 CLI scripts</h3>
+      <p style="font-size:13px"><span class="pill a">Reflector</span> <span class="pill a">DSPy Planner</span> <span class="pill a">Judge metric</span></p>
+      <p style="font-size:13px"><span class="pill b">run_reflector</span> <span class="pill b">baseline_planner</span> <span class="pill b">optimize_planner</span> <span class="pill b">benchmark_compare</span></p>
+      <div class="flash win"><b>The frame:</b> CodeOrch's Quality Gate does <i>per-run</i> self-correction (retry with feedback). EvoAgent does <i>per-prompt</i> evolution — "the population of runs fails on a pattern, rewrite the prompt producing the failures." Same philosophy, one layer up.</div>
+    </section>
+
+    <section class="card sec" id="f-reflector">
+      <h2>Reflector — the diagnostic left lung</h2>
+      <p class="sub">Reads CodeOrch's ERROR observations, groups by <code>(agent, error_class)</code>, asks Sonnet for structured prompt-edit proposals. Proposes only — never ships.</p>
+      <h3>First real run — 7 observations → 4 failure modes</h3>
+      <table>
+        <tr><th>Mode</th><th>Freq</th><th>Diagnosis</th></tr>
+        <tr><td class="k">Planner :: BadRequestError</td><td>2</td><td><code>temperature</code> sent to a model that no longer accepts it</td></tr>
+        <tr><td class="k">QualityGate :: ValueError</td><td>2</td><td>Sonnet-verdict returned markdown, not JSON</td></tr>
+        <tr><td class="k">Planner :: AgentFailure</td><td>2</td><td>Wrapper-level propagation of the two above</td></tr>
+        <tr><td class="k">Planner :: RuntimeError</td><td>1</td><td>The deliberate BoomCoder Day-5 drill</td></tr>
+      </table>
+      <div class="flash"><b>The self-recovery moment:</b> the Reflector's proposed edit for the QualityGate JSON issue independently matched a fix already documented by hand — it recovered our own action item from observed behavior alone. Cost ~$0.02, 26s. <b>Two-step Langfuse fetch</b> because list-level rows are sparse: <code>trace.list(tags)</code> to scope, then per-trace <code>trace.get()</code> for the full <code>status_message</code>.</div>
+      <div class="flash"><b>Why Langfuse, not CodeOrch's pgvector <code>agent_context</code> table:</b> pgvector records only Python-level crashes (<code>status='failure'</code>). Langfuse captures <i>any</i> <code>level=ERROR</code> observation — degraded outputs, retry-then-recover paths, upstream span errors that never crashed the process. The richer failure signal is in the near-misses, not just the crashes. (The <code>_meta</code> block on each run also lets callers audit without re-invoking the LLM.)</div>
+    </section>
+
+    <section class="card sec" id="f-planner">
+      <h2>DSPy Planner — the student program</h2>
+      <p class="sub">A <code>dspy.Module</code> mirroring CodeOrch's Planner contract (<code>spec → Plan</code>) so before/after is apples-to-apples. Typed <code>Signature</code> = the surface MIPRO optimizes.</p>
+      <table>
+        <tr><td class="k">SpecToPlan</td><td><code>spec: str</code> → <code>plan: Plan</code>. 1–5 tasks, T1/T2/T3 ids, easy/medium/hard, per-task AC.</td></tr>
+        <tr><td class="k">Predict not CoT</td><td>CodeOrch's Planner doesn't ask for reasoning — CoT would change the baseline MIPRO optimizes.</td></tr>
+        <tr><td class="k">Pydantic gate</td><td>Validators enforce 1–5 tasks + complexity enum. Anything that parses is structurally valid.</td></tr>
+      </table>
+      <div class="flash gap"><b>The Day-8 dead end (a feature):</b> the first metric, <code>plan_validity_score</code> (schema + count + AC), returned <b>1.0 on every Sonnet output</b> — zero gradient, nothing for MIPRO to optimize. Catching that <i>before</i> spending budget is the eval-first move that motivated the Day-9 judge metric.</div>
+    </section>
+
+    <section class="card sec" id="f-judge">
+      <h2>LLM-as-judge metric — engineered against known judge failures</h2>
+      <p class="sub">3 axes, mean composite. Built to give MIPRO real gradient where the deterministic metric gave none.</p>
+      <table>
+        <tr><th>Axis</th><th>Measures</th><th>0.5 anchor</th></tr>
+        <tr><td class="k">spec_coverage</td><td>every requirement addressed, or some implicit?</td><td>every requirement at least implied</td></tr>
+        <tr><td class="k">task_atomicity</td><td>tasks self-contained, or share state?</td><td>runnable but partially intertwined</td></tr>
+        <tr><td class="k">acceptance_testability</td><td>each AC a single deterministic assertion?</td><td>most ACs checkable</td></tr>
+      </table>
+      <h3>4 deliberate anti-bias measures</h3>
+      <ol class="clean">
+        <li><b>Model-name blind</b> — judge sees <code>(spec, plan_json)</code> only. No Sonnet-judges-Sonnet sycophancy.</li>
+        <li><b>Quartile snapping</b> to {0, .25, .5, .75, 1.0} — kills the "0.83/0.85/0.87 drift" that starves an optimizer of gradient.</li>
+        <li><b>Anchor at 0.5</b> — "reserve 0.9+ for exceed-expectations." Without it judges cluster at 0.85+.</li>
+        <li><b>Three rationales</b> — judge defends 3 numbers separately, can't collapse to "looks fine."</li>
+      </ol>
+      <div class="flash"><b>Multiplicative gate, not additive:</b> invalid plan → <code>0.0</code>, no judge tokens spent. Judge <i>call</i> fails → <code>0.5</code> neutral (a transient API error ≠ a bad plan). <b>Live-verified</b> before spend: a clamp plan scored 0.833 and the judge correctly caught T2's dependency on T1.</div>
+      <div class="flash gap"><b>The residual bias name-blindness can't fix:</b> model-name blindness blocks <i>sycophancy</i> (grading its own name favorably) — but NOT <i>correlated blind spots</i>. A Sonnet judge and Sonnet-generated plans share priors, so the judge may not penalize a failure mode Sonnet itself is prone to. The only real mitigation is a <b>cross-family judge</b> (a non-Anthropic model) or human labels. Name this before the interviewer does.</div>
+    </section>
+
+    <section class="card sec" id="f-mipro">
+      <h2>MIPROv2 compile + the stratified split</h2>
+      <p class="sub">Explicit budget guards (NOT defaults) and a committed, reproducible train/val split.</p>
+      <div class="tiles">
+        <div class="tile"><div class="v">10</div><div class="l">num_trials (vs ~30–50 default)</div></div>
+        <div class="tile"><div class="v">6</div><div class="l">num_candidates</div></div>
+        <div class="tile"><div class="v">4</div><div class="l">max_bootstrapped_demos</div></div>
+        <div class="tile"><div class="v">0</div><div class="l">labeled_demos</div></div>
+      </div>
+      <div class="flash"><b>Stratified 6-train / 4-val</b> via committed <code>TRAIN_IDS</code>/<code>VAL_IDS</code> — not shuffle, not file-order. File-order would skew difficulty between train and val and conflate optimization gains with distribution shift. The 2 hardest specs (<code>rate_limiter</code>, <code>event_emitter</code>) are reserved for held-out.</div>
+      <div class="flash gap"><b>Why <code>valset=trainset</code>:</b> MIPRO needs an internal validation set <i>during</i> compile — anything it validates on is contaminated for the benchmark. Passing train keeps the held-out 4 <b>truly unseen</b>. MIPRO may overfit train; the held-out benchmark then <i>measures</i> exactly that.</div>
+    </section>
+
+    <section class="card sec" id="f-result">
+      <h2>The result + the ship gate</h2>
+      <p class="sub">Train improved. Held-out regressed. Pre-committed gate → did not ship.</p>
+      <div class="tiles">
+        <div class="tile good"><div class="v">+2.78pp</div><div class="l">train (87.5→90.28)</div></div>
+        <div class="tile bad"><div class="v">−0.042</div><div class="l">held-out (0.854→0.813)</div></div>
+        <div class="tile warn"><div class="v">NO SHIP</div><div class="l">gate: Δ&gt;0 AND var&lt;0.05</div></div>
+      </div>
+      <table>
+        <tr><th>Held-out spec</th><th>Difficulty</th><th>Baseline</th><th>Optimized</th><th>Δ</th></tr>
+        <tr><td class="k">chunk</td><td>easy</td><td>0.92</td><td>0.75</td><td class="neg">−0.17</td></tr>
+        <tr><td class="k">groupBy</td><td>medium</td><td>1.00</td><td>0.83</td><td class="neg">−0.17</td></tr>
+        <tr><td class="k">rate_limiter</td><td>hard</td><td>0.67</td><td>0.83</td><td class="pos">+0.17</td></tr>
+        <tr><td class="k">event_emitter</td><td>hard</td><td>0.83</td><td>0.83</td><td>0.00</td></tr>
+      </table>
+      <div class="flash gap"><b>The shape IS the finding:</b> MIPRO fixed the hardest spec but degraded easy/medium by equal magnitude. The optimized prompt learned a <b>more verbose decomposition</b> — right for hard specs, wrong for simple ones. → argues for <b>task-class prompt routing</b>, not one compiled prompt for all.</div>
+    </section>
+
+    <section class="card sec" id="f-adr">
+      <h2>The two ADRs</h2>
+      <p class="sub">Both are the same meta-decision: pre-commit the criterion, then let the data decide.</p>
+      <table>
+        <tr><td class="k">ADR-1</td><td><b>Two Langfuse projects.</b> Read codeorch (production), write evoagent (optimizer). Rejected single-project: dashboard conflation + trial-span drowning. "Observability of observability." <code>.env</code> carries two key-pairs.</td></tr>
+        <tr><td class="k">ADR-2</td><td><b>Do NOT ship the compiled prompt.</b> Held-out −0.042 fails the pre-committed gate. Rejected "ship anyway citing train gain" (textbook overfit) and "hide the negative result" (violates identity rules).</td></tr>
+      </table>
+      <div class="flash win"><b>Discipline both directions:</b> Day-7 RouterBench said "switch the gate, the data demands it" → switched. Day-9 EvoAgent said "don't ship, the data forbids it" → didn't. A loop that only ships wins hasn't proven it will stop.</div>
+    </section>
+
+    <section class="card sec" id="f-deep">
+      <h2>Deep cuts — the details interviewers dig into</h2>
+      <p class="sub">Askable specifics that don't fit the headline sections.</p>
+
+      <h3>Cross-repo reuse via importlib shim</h3>
+      <p class="lead">The Reflector loads CodeOrch's <code>anthropic_client.py</code> + <code>models.py</code> under aliased module names (<code>_codeorch_*</code>) to dodge the <code>agents.*</code> namespace collision — both repos own an <code>agents/</code> package. Single source of truth for the client + routing table.</p>
+
+      <h3>Why Haiku target + Sonnet judge</h3>
+      <table>
+        <tr><td class="k">Haiku target</td><td>Demoted from Sonnet to create headroom — Sonnet maxed the deterministic metric at 1.0 and scored only ~0.833 on the judge metric. Baseline chain: Sonnet ~0.833 → Haiku 0.867 (headroom ~0.13 vs ~0.30 hoped — Haiku was strong on textbook specs). Bet: Haiku+optimized-prompt approaches Sonnet at ~5× lower cost.</td></tr>
+        <tr><td class="k">Sonnet judge</td><td>A weaker judge = noisier signal = MIPRO chases noise. Saving ~$0.30 on a 60-call run to add variance is the wrong trade.</td></tr>
+        <tr><td class="k">Reflector = target class</td><td>A smarter analyst hallucinates fixes the target can't follow. <code>REFLECTOR_MODEL = ROUTING["planner"]["model"]</code>.</td></tr>
+      </table>
+
+      <h3>The Reflector re-run + judge variance</h3>
+      <p class="lead">Day-9 re-run (<code>--since 2d</code>) after the Day-7 gate swap: <b>same 4 modes, same 7 observations</b> — no new failures introduced. But the failure-class <i>labels</i> drifted (<code>BadRequestError</code>→<code>json-format</code>) — Sonnet's classification isn't deterministic across runs. Even meta-analysis has variance you design around.</p>
+
+      <h3>The known code/doc mismatch (own it first)</h3>
+      <div class="flash gap"><b><code>group_by_failure_mode</code> lies in its docstring:</b> it claims to skip the SPAN-level <code>AgentFailure</code> wrapper when a specific inner error exists — but the code just groups, no dedup. That's why the <code>Planner :: AgentFailure</code> wrapper still shows up next to the <code>BadRequestError</code> it wraps. Real cleanup item; naming it before the interviewer does is the move.</div>
+
+      <h3>Testing line</h3>
+      <p class="lead"><code>tests/day8_smoke.py</code> — 5 unit tests, <b>no LLM calls</b>. Covers the deterministic seams (Pydantic validators, <code>_parse_agent_and_class</code>, grouping). LLM behavior validated by live-verification runs + committed report artifacts, not brittle mocked assertions.</p>
+    </section>
+  </div>
+
+  <!-- ================= PRODUCTION VIEW ================= -->
+  <div class="view" id="view-prod">
+    <div class="nav" data-for="prod">
+      <button class="active" data-sec="p-5q">Through the 5Q</button>
+      <button data-sec="p-cost">Cost math</button>
+      <button data-sec="p-breaks">What breaks first</button>
+      <button data-sec="p-not">When NOT to X</button>
+      <button data-sec="p-resume">Resume defence</button>
+      <button data-sec="p-agent">"Not multi-agent"</button>
+      <button data-sec="p-gaps">The 6 gaps</button>
+      <button data-sec="p-deep">Deep cuts</button>
+      <button data-sec="p-pitch">90-sec pitch</button>
+    </div>
+
+    <section class="card sec active" id="p-5q">
+      <h2>EvoAgent through the 5 production questions</h2>
+      <p class="sub">An optimizer's risks live in its measurement seams — name them first.</p>
+      <div class="five">
+        <div class="q c1"><div class="badge">1</div><div class="t">DSPy, not hand-tuning</div><div class="m">why this?</div><div class="d">Typed Signature + metric-driven search = reproducible. MIPRO earns its cost only on a structured, scoreable surface — which the Planner is.</div></div>
+        <div class="q c2"><div class="badge">2</div><div class="t">Judge on rate limits</div><div class="m">breaks first?</div><div class="d">5 of 13 trials throttled (50K tok/min, 50 req/min). The judge is the dense per-trial call — it hits limits before the planner.</div></div>
+        <div class="q c3"><div class="badge">3</div><div class="t">Post-hoc, not in-flight</div><div class="m">detect how?</div><div class="d"><code>mipro_run.json</code> flags rate-limited trials <i>after</i> the run. Separate Langfuse project isolates optimizer telemetry. Gap: no live alerting.</div></div>
+        <div class="q c4"><div class="badge">4</div><div class="t">Eval too easy</div><div class="m">prod vs staging?</div><div class="d">Textbook specs (Haiku 0.867) leave ~0.13 headroom; real specs are messier. Judge labels drift; limits only surface under concurrency.</div></div>
+        <div class="q c5"><div class="badge">5</div><div class="t">3 named trades</div><div class="m">trade-off?</div><div class="d">valset=trainset (overfit risk for clean held-out); Haiku/Sonnet split; caching ON (narrows variance estimate — disclosed).</div></div>
+      </div>
+      <div class="flash"><b>Cost of an optimizer</b> scales with <b>trials × eval-set size</b>, judge-dominated — not with request traffic. That's why <code>num_trials</code> and eval size are the budget knobs, set explicitly instead of MIPRO's <code>auto=</code>.</div>
+    </section>
+
+    <section class="card sec" id="p-cost">
+      <h2>Cost at scale — quantify (an optimizer scales with trials × specs)</h2>
+      <div class="tiles">
+        <div class="tile"><div class="v">~$0.77</div><div class="l">total Day-9 spend</div></div>
+        <div class="tile"><div class="v">~60</div><div class="l">judge calls / compile</div></div>
+        <div class="tile warn"><div class="v">O(trials×specs)</div><div class="l">judge-dominated</div></div>
+      </div>
+      <table>
+        <tr><th>Phase</th><th>Spend</th><th>Wall clock</th></tr>
+        <tr><td class="k">Haiku baseline (10 specs)</td><td>~$0.05</td><td>84s</td></tr>
+        <tr><td class="k">MIPRO compile (rate-limited)</td><td>~$0.50</td><td>173s</td></tr>
+        <tr><td class="k">Held-out benchmark (24 calls)</td><td>~$0.20</td><td>~75s</td></tr>
+        <tr><td class="k">Reflector re-run</td><td>~$0.02</td><td>24s</td></tr>
+      </table>
+      <div class="flash"><b>The honest unit economics:</b> $0.77 spent to <i>correctly avoid</i> shipping a regression — cheap insurance, not a wasted run. At 10× the eval set the judge dominates and rate limits bite; fix order: paid quota + pacing → persist the disk cache → Haiku first-pass judge → parallelize within quota.</div>
+    </section>
+
+    <section class="card sec" id="p-breaks">
+      <h2>What breaks first — the judge under throttling</h2>
+      <p class="sub">Not the happy path. The clean trial hit 90.28; the failure mode is degraded signal under rate limits.</p>
+      <div class="chain">
+        <div class="link"><div class="l">Breaks</div><div class="v">Stacked trials exceed 50K tok/min · 50 req/min on Haiku</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">Detect</div><div class="v">Trial dips 48–73 vs ~90; <code>rate_limit_observed:true</code> in mipro_run.json</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">Degrade</div><div class="v">judge/plan returns 0.5 neutral, not 0.0 — throttling ≠ bad plan</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">Fix</div><div class="v">best-trial-so-far; real fix = paid quota + re-run degraded trials</div></div>
+      </div>
+      <div class="flash gap"><b>The scariest failure isn't a crash — it's a silently optimistic number.</b> If MIPRO ever saw the held-out 4, the −0.042 would be meaningless (memorization, not generalization). <code>valset=trainset</code> + committed split make contamination structurally impossible. That guard is the most important line in the repo.</div>
+    </section>
+
+    <section class="card sec" id="p-not">
+      <h2>When would you NOT use X?</h2>
+      <p class="sub">Arguing against your own tools is the seniority signal.</p>
+      <table>
+        <tr><td class="k">NOT single-prompt MIPRO</td><td>When traffic spans task classes with different needs — exactly the Day-9 result. Use routed, per-class compilation.</td></tr>
+        <tr><td class="k">NOT LLM-as-judge</td><td>When a deterministic metric captures it (cheaper, zero variance) — I used the validity gate first. And when judge + generator share a family and blind spots.</td></tr>
+        <tr><td class="k">NOT deploy as a service</td><td>Now — it's offline on-demand optimization, no always-on component. A Dockerfile would be infra with no traffic.</td></tr>
+        <tr><td class="k">NOT trust the +2.78pp</td><td>Ever, in isolation. A train gain is fit-to-train, not a good prompt. Only the held-out delta counts — and it killed the ship.</td></tr>
+        <tr><td class="k">NOT two Langfuse projects</td><td>For a system with no meta-tooling reading its traces. The split earns its overhead only via the read+high-volume-write asymmetry.</td></tr>
+      </table>
+    </section>
+
+    <section class="card sec" id="p-resume">
+      <h2>Resume defence — the negative result</h2>
+      <p class="sub">"So your project didn't work — the optimization regressed." Reframe it.</p>
+      <div class="flash win"><b>"The optimization regressed; the system worked exactly as designed."</b> I set the ship gate before seeing any result — positive held-out delta AND variance &lt; 0.05. MIPRO improved train +2.78pp but regressed held-out −0.042, so the gate correctly said don't ship, and I didn't. The value isn't a win I manufactured — it's honoring a criterion I pre-committed, against my own work.</div>
+      <ul class="clean">
+        <li><b>Why trust a negative headline?</b> A manufactured positive is easy; a disciplined negative is rare. It shows I know a train gain is worthless without held-out corroboration.</li>
+        <li><b>What I'd do differently:</b> a harder/larger eval set (textbook specs left too little headroom), and build the routing hypothesis in from the start — but I would <i>not</i> change the gate or hide the delta.</li>
+        <li><b>The meta-lesson:</b> optimization without a held-out gate is theater. And a per-class regression is a signal to <i>route</i>, not to average away.</li>
+      </ul>
+    </section>
+
+    <section class="card sec" id="p-agent">
+      <h2>"Your system isn't really multi-agent" — agree and reframe</h2>
+      <div class="flash"><b>Strict definition:</b> an agent <i>autonomously decides</i> to call another agent. EvoAgent is a fixed, human-triggered pipeline — Reflector, then baseline, then compile, then benchmark, then gate. Nothing autonomously invokes the next stage. It's an <b>optimization workflow</b>, single-agentic at most. Calling it "multi-agent" for optics is the mislabel a senior interviewer probes — refusing it is the signal.</div>
+      <p class="lead">"Correct — it's not multi-agent, and it doesn't need to be. The interesting property isn't agent-count, it's that it's a <b>meta-system</b>: it operates on another system's telemetry to gate a prompt change. A closed loop from production observation to a measured decision — 'observability of observability' — with the optimizer's own traces isolated from the system it observes."</p>
+      <table>
+        <tr><td class="k">Reflector = agent?</td><td>Loosely — one LLM call with deterministic pre/post-processing. No planning, no autonomous tool loop. A classifier, not an agent.</td></tr>
+        <tr><td class="k">The real claim</td><td>Disciplined optimization loop with a pre-committed gate — not an autonomous swarm.</td></tr>
+      </table>
+    </section>
+
+    <section class="card sec" id="p-gaps">
+      <h2>The 6 deliberate gaps — mapped to an optimizer</h2>
+      <p class="sub">The intensive's reference credit-underwriter planted 6 gaps. Here's each mapped onto EvoAgent — named before the interviewer finds it.</p>
+      <table>
+        <tr><th>Reference gap</th><th>EvoAgent status</th></tr>
+        <tr><td class="k">1 · Null contract</td><td><b>Guarded</b> — metrics return 0.0 on invalid/missing plan, 0.5 on judge-call failure; <code>score_with_breakdown</code> returns a full dict with <code>ok:false</code>, never an NPE.</td></tr>
+        <tr><td class="k">2 · No model router</td><td><b>Present — and it's the headline.</b> One compiled prompt over-fit one task class. The roadmap fix (route by complexity) IS the closure. The negative result <i>is</i> the discovery of this gap.</td></tr>
+        <tr><td class="k">3 · Skewed eval</td><td><b>Present, named.</b> 10 textbook specs, Haiku 0.867, ~0.13 headroom; held-out only 4 (under-powered). "0.867 on clean specs" quoted with N + distribution.</td></tr>
+        <tr><td class="k">4 · No version pin</td><td><b>Mapped:</b> <code>planner_haiku_v1.json</code> doesn't pin the model snapshot / judge rubric it was optimized against — a silent model update breaks reproducibility. Fix: pin + version.</td></tr>
+        <tr><td class="k">5 · No PII redaction</td><td><b>Low exposure, stated:</b> forwards CodeOrch <code>status_message</code> to the LLM. No PII today, but a prod Reflector reading real traces would need redaction.</td></tr>
+        <tr><td class="k">6 · Unqualified stat</td><td><b>Guarded</b> — every number carries context: "+2.78pp <i>train</i> / −0.042 <i>held-out</i> (N=4×3)", never the train gain alone.</td></tr>
+      </table>
+      <div class="flash gap"><b>Shared insight:</b> an optimizer's production risks live in its <i>measurement seams</i> — the metric's gradient, the train/held-out contamination boundary, the artifact's reproducibility pin, the qualification of every stat — not in the model's raw capability. The most dangerous failure is a number that looks right and isn't.</div>
+    </section>
+
+    <section class="card sec" id="p-deep">
+      <h2>Deep cuts — the reasoning that makes the moves land</h2>
+
+      <h3>Defend <code>valset=trainset</code> against "validate on held-out"</h3>
+      <p class="lead">The held-out is the <i>test</i> set, not a validation set. Anything MIPRO validates on <i>during</i> compile is contaminated for the final benchmark. Two options: validate on real held-out and lose your clean test, or validate on train (accept overfit) and keep held-out truly unseen for an honest number. I chose the latter — the train-overfit risk is exactly what the benchmark then measures, and it caught it (−0.042).</p>
+
+      <h3>Defend quartile snapping against "you're discarding information"</h3>
+      <div class="flash"><b>The bits between 0.83 and 0.87 from an LLM judge aren't signal — they're drift.</b> LLM judges cluster in a narrow band with noise, not calibrated precision, in the low bits. Snapping discards <i>noise</i> and gives MIPRO a gradient it can climb. If the judge truly distinguished 0.83 from 0.87, snapping would hurt — it doesn't.</div>
+
+      <h3>Defend the multiplicative gate against "additive is more forgiving"</h3>
+      <p class="lead">Forgiving is the bug. Additive validity (e.g. 30% weight) lets MIPRO learn that a near-valid plan with glowing prose beats a plain valid one — optimizing toward plausible-but-broken output. A hard 0.0 gate makes validity a prerequisite, matching production: a malformed plan is useless downstream regardless of prose quality.</p>
+
+      <h3>Detecting a shipped regression (if you'd shipped one)</h3>
+      <p class="lead">Re-run the Reflector on fresh CodeOrch traces and watch whether the targeted failure mode <i>reappears</i> and whether new modes emerge — exactly the Day-9 re-run pattern. The golden eval is the staging snapshot; the Reflector's live failure-mode census is the river. Alert on the reappearance-rate of the targeted class.</p>
+
+      <h3>The observability inversion to own</h3>
+      <div class="flash gap"><b>Good post-hoc auditability, weak in-flight observability.</b> <code>mipro_run.json</code> shows rate-limited trials <i>after</i> the run; there's no live flag that a trial degraded. A production optimizer would alert on degraded trials and re-run them, not let best-trial-so-far paper over the dip.</div>
+    </section>
+
+    <section class="card sec" id="p-pitch">
+      <h2>The 90-second production pitch</h2>
+      <p class="lead">"EvoAgent is a DSPy self-improvement layer for CodeOrch that closes the loop from production failure to prompt evolution. It reads CodeOrch's Langfuse failure traces, classifies modes with a Reflector, and compiles a candidate Planner prompt with MIPROv2 against an <b>LLM-as-judge metric I engineered to be model-name-blind, quartile-snapped, and anchored at 0.5</b> so the optimizer gets real gradient. I <b>evaluate on a stratified held-out set the optimizer never sees</b> — <code>valset=trainset</code> guarantees it. <b>What breaks first</b> at scale is the Sonnet judge hitting Anthropic's rate limits — 5 of 13 trials throttled, and I render those dips honestly rather than smoothing them. <b>Cost</b> is O(trials × specs), judge-dominated, ~$0.77 for the run. My <b>honest gaps</b>: a too-easy eval distribution, weak in-flight observability, no reproducibility pin on the artifact. And my <b>headline result is negative</b> — MIPRO improved train +2.78pp but regressed held-out −0.042, so my pre-committed ship gate said don't ship, and I didn't. That's the finding: it argues for task-class prompt routing over monolithic compilation, and it shows the discipline of stopping when the data says stop."</p>
+      <div class="flash win"><b>Eval · cost · failure · observability · trade-off · honesty</b> — all in one breath.</div>
+    </section>
+  </div>
+
+  <!-- ================= FIRST PRINCIPLES VIEW ================= -->
+  <div class="view" id="view-fp">
+    <div class="nav" data-for="fp">
+      <button class="active" data-sec="fp-why">Why it exists</button>
+      <button data-sec="fp-dspy">What is DSPy</button>
+      <button data-sec="fp-mipro">What is MIPRO</button>
+      <button data-sec="fp-judge">LLM-as-judge</button>
+      <button data-sec="fp-overfit">Overfitting</button>
+      <button data-sec="fp-chain">The why-chain</button>
+    </div>
+
+    <section class="card sec active" id="fp-why">
+      <h2>Why this project exists — from the ground up</h2>
+      <p class="sub">Start with the problem, not the tool. Every choice below is forced by a fundamental, not picked for fashion.</p>
+      <div class="eli5">
+        <span class="tag">In plain words</span>
+        <p style="margin:0 0 8px"><span class="analogy">Imagine a factory with cameras on every machine.</span> The cameras record every time a machine jams. But recording a jam doesn't <i>fix</i> anything — someone still has to watch the footage, work out <i>why</i> it keeps jamming, and adjust the machine. A factory with cameras but nobody learning from them is just a factory that films its own breakdowns.</p>
+        <p style="margin:0 0 8px">Our "factory" is <b>CodeOrch</b> — an AI system that writes code using several cooperating AI agents. It already had "cameras" (it records its failures). <b>EvoAgent is the person who watches the footage, spots the repeating jam, and adjusts the machine's instructions</b> — automatically.</p>
+        <p style="margin:0"><b>But here's the honest part, and the whole reason the project exists:</b> when you adjust a machine to stop <i>yesterday's</i> jams, you have to check it didn't start causing <i>new</i> ones. EvoAgent was built to answer that check truthfully — <i>did the fix actually make things better overall, or did it just look better on the examples we tuned it on?</i></p>
+      </div>
+      <p class="fp-note">Everything technical below is just the machinery needed to answer that one question with a number you'd actually trust. Read on for the engineer's version.</p>
+      <div class="chain">
+        <div class="link"><div class="l">Observation</div><div class="v">A multi-agent system produces telemetry — traces of what failed</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">Gap</div><div class="v">Telemetry without a learning loop = a static system that watches itself fail</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">Question</div><div class="v">Can the system read its own failures and rewrite the prompts causing them?</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">EvoAgent</div><div class="v">The loop that closes observation → gated prompt change</div></div>
+      </div>
+      <div class="flash win"><b>The first principle of the whole project:</b> a system that can't learn from its own production failures is a static system with a dashboard. Two levels of self-correction exist — <i>per-run</i> (retry this failed request with feedback, which CodeOrch's Quality Gate already does) and <i>per-prompt</i> (the population of runs fails on a pattern, so rewrite the prompt itself). EvoAgent is the second level. It exists to answer one question honestly: <b>if you optimize a prompt against measured failures, does it actually generalize — or did you just overfit?</b></div>
+      <p class="lead">Everything else — DSPy, MIPRO, the judge metric, the held-out gate — is the minimum machinery needed to answer that question <i>defensibly</i>, i.e. with a number you'd stake a production decision on.</p>
+    </section>
+
+    <section class="card sec" id="fp-dspy">
+      <h2>First principle: you can't systematically improve a prompt you can't <i>program</i></h2>
+      <p class="sub">What DSPy actually is, and the problem it solves.</p>
+      <div class="eli5">
+        <span class="tag">In plain words</span>
+        <p style="margin:0 0 8px">A "prompt" is just the instruction you type to an AI — like <i>"break this task into steps."</i> <span class="analogy">The normal way to improve one is like seasoning a soup by taste:</span> you add a word, try it, taste again, add another word. It works, but it's fiddly, you can't repeat it exactly, and you can't prove your version is better than the last.</p>
+        <p style="margin:0 0 8px"><b>DSPy is a tool that turns "seasoning by taste" into "following a recipe with measurements."</b> Instead of hand-tweaking the wording, you tell DSPy three things: what goes <i>in</i>, what should come <i>out</i>, and a <i>scoring test</i> for how good the result is. DSPy then writes and rewrites the actual instruction for you, keeping whichever wording scores highest on the test.</p>
+        <p style="margin:0"><b>Why we did this:</b> "I made the prompt better" is an opinion. "The scored test went from 7/10 to 8/10 on examples the tuning never saw" is a fact. We needed facts, so we needed DSPy.</p>
+      </div>
+      <p class="fp-note">The engineer's version:</p>
+      <p class="lead">A raw prompt is a string. You can't search a string space systematically — you tweak words, eyeball outputs, and call it "prompt engineering." That's unreproducible and doesn't scale. <b>DSPy reframes a prompt as a <i>program</i>:</b> you declare a typed <code>Signature</code> (the input→output contract) and a <code>Module</code> (the computation), and DSPy compiles the actual prompt text for you against a metric.</p>
+      <table>
+        <tr><th>Concept</th><th>What it is</th><th>In EvoAgent</th></tr>
+        <tr><td class="k">Signature</td><td>A typed I/O contract — the ground truth an optimizer must preserve</td><td><code>SpecToPlan</code>: <code>spec: str → plan: Plan</code></td></tr>
+        <tr><td class="k">Module</td><td>A composable unit of LM computation</td><td><code>DSPyPlanner</code> wrapping <code>dspy.Predict</code></td></tr>
+        <tr><td class="k">Metric</td><td>A scoreable function the optimizer climbs</td><td><code>composite_plan_score</code> (the judge)</td></tr>
+        <tr><td class="k">Optimizer</td><td>Searches instruction+demo space against the metric</td><td>MIPROv2</td></tr>
+      </table>
+      <div class="flash"><b>Why this matters for EvoAgent:</b> the Planner is the textbook DSPy case — a structured input (spec) maps to a structured output (plan). Fixing the Signature as ground truth means the optimizer can only vary the <i>instructions and examples</i>, never the contract. That's what makes "the prompt got better" a measurable claim instead of a vibe.</div>
+    </section>
+
+    <section class="card sec" id="fp-mipro">
+      <h2>First principle: instruction AND examples both matter — so search their combination</h2>
+      <p class="sub">What MIPROv2 actually does under the hood. (MIPRO = Multiprompt Instruction PRoposal Optimizer.)</p>
+      <div class="eli5">
+        <span class="tag">In plain words</span>
+        <p style="margin:0 0 8px"><span class="analogy">Think about teaching someone a new task two ways at once.</span> You can (1) <i>explain</i> it — "sort the mail by postcode first" — and you can (2) <i>show worked examples</i> — "here are three letters I already sorted correctly." Good teaching uses both, and the best mix of explanation-plus-examples isn't obvious; you have to try combinations.</p>
+        <p style="margin:0 0 8px"><b>MIPRO is an automatic teacher that tries many combinations for you.</b> It (1) collects examples the AI got right on its own, (2) writes several different versions of the explanation, and (3) tests explanation-and-example combinations to find the pairing that scores best. It doesn't test every possible combination blindly — it's smart about it, spending its guesses where they're most likely to pay off (that's the "Bayesian search" part — think of it as an efficient trial-and-error that learns from each try).</p>
+        <p style="margin:0"><b>Why we did this:</b> hand-writing one prompt and hoping is a guess. MIPRO turns the guess into a measured search — and, crucially, it gave us something we could later <i>check for overfitting</i> (next tabs).</p>
+      </div>
+      <p class="fp-note">The engineer's version:</p>
+      <p class="lead">The core insight from the DSPy paper: both <i>what you tell the model to do</i> (the instruction) and <i>the few-shot examples you show it</i> significantly affect performance — and the best combination requires systematic search, not manual tuning. MIPROv2 runs three phases:</p>
+      <div class="pipe">
+        <div class="step"><div class="n">1</div><div class="t">Bootstrap demos</div><div class="d">run the program on train, keep only examples that produced correct outputs</div></div><div class="arrow">›</div>
+        <div class="step"><div class="n">2</div><div class="t">Propose instructions</div><div class="d">a "GroundedProposer" LM writes instruction candidates from data + code + demos + a random "tip"</div></div><div class="arrow">›</div>
+        <div class="step"><div class="n">3</div><div class="t">Bayesian search</div><div class="d">Optuna TPE picks the best instruction×demo combination over num_trials trials on the valset</div></div>
+      </div>
+      <div class="flash"><b>Where EvoAgent's config lands:</b> <code>max_bootstrapped_demos=4</code> + <code>max_labeled_demos=0</code> means MIPRO bootstraps up to 4 demos from successful train traces and uses NO hand-labeled gold plans (we don't have any). <code>num_trials=10</code>, <code>num_candidates=6</code> cap the phase-3 search well below MIPRO's ~30–50 defaults — a deliberate budget guard, since each trial re-evaluates over the valset (and each evaluation is a judge call). <code>auto=None</code> turns off MIPRO's auto-budget so we own the numbers.</div>
+      <div class="flash gap"><b>The catch the paper implies and EvoAgent proved:</b> Bayesian search maximizes the <i>metric on the valset</i>. If your valset doesn't represent the real input distribution, the "best" prompt it finds is best for the valset, not for production. Hold that thought — it's the whole ballgame in the "Overfitting" tab.</div>
+    </section>
+
+    <section class="card sec" id="fp-judge">
+      <h2>First principle: you can't optimize what you can't measure — and a bad metric is worse than none</h2>
+      <p class="sub">Why an LLM judges the output, and why that's dangerous unless engineered.</p>
+      <div class="eli5">
+        <span class="tag">In plain words</span>
+        <p style="margin:0 0 8px"><span class="analogy">To improve at anything, you need a scorecard.</span> A student can't get better without a grade; a runner can't improve without a stopwatch. Our "automatic teacher" (MIPRO) needs a scorecard too — a way to tell a good plan from a bad one. <b>Our first scorecard was too easy:</b> it only checked "is the plan filled in correctly?" — like grading an essay on whether it has the right number of paragraphs. Every plan passed with full marks, so there was nothing left to improve. A test everyone aces teaches you nothing.</p>
+        <p style="margin:0 0 8px">So we needed a <i>smarter</i> grader — one that judges <b>quality</b>, not just format: does the plan cover everything asked? Are the steps cleanly separable? Can you actually check each step is done? Judging quality is a job for another AI, so <b>we hired a second AI as the examiner.</b></p>
+        <p style="margin:0"><b>But an AI examiner has predictable weaknesses</b> — like a lazy grader who gives everyone a B+, or one who's soft on essays written in their own style. So we built rules to keep the examiner strict and fair (below). <b>Why it matters:</b> if your scorecard is flattering or fuzzy, your "improvement" is fake — you'd ship a worse product believing it's better.</p>
+      </div>
+      <p class="fp-note">The engineer's version:</p>
+      <p class="lead">An optimizer is a metric-maximizer. Point it at the wrong number and it will faithfully maximize the wrong thing, burning your whole budget doing it. So the metric is the most important design object in the system — more than the model choice.</p>
+      <div class="chain">
+        <div class="link"><div class="l">Try 1</div><div class="v">Deterministic metric (schema + count + AC present)</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">Result</div><div class="v">Sonnet scores 1.0 on everything → zero gradient</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">Insight</div><div class="v">Quality (coverage, atomicity, testability) isn't schema — it's semantic</div></div>
+        <div class="sep">›</div>
+        <div class="link"><div class="l">Try 2</div><div class="v">LLM-as-judge: a model scores the semantic axes</div></div>
+      </div>
+      <p class="lead" style="margin-top:12px"><b>But an LLM judge has known, systematic biases.</b> Left naive ("rate this 0–1"), it drifts to 0.85+, gives no distinguishable buckets, and flatters outputs from its own model family. So the judge is <i>engineered against each known failure</i>:</p>
+      <table>
+        <tr><th>Known LLM-judge failure</th><th>First-principles fix</th></tr>
+        <tr><td>Sycophancy — flatters its own model</td><td class="k">Model-name blindness — judge sees only (spec, plan), not the producer</td></tr>
+        <tr><td>Score drift — 0.83/0.85/0.87 is noise, not signal</td><td class="k">Quartile snapping to {0,.25,.5,.75,1} — 5 real buckets = gradient</td></tr>
+        <tr><td>Clustering high — everything looks "fine" at 0.85+</td><td class="k">Explicit 0.5 anchor — "0.5 is a pass, reserve 0.9+ for exceptional"</td></tr>
+        <tr><td>Collapse — one gut-feel number</td><td class="k">3 independent axes, each with a required rationale</td></tr>
+      </table>
+      <div class="flash gap"><b>The irreducible limit:</b> name-blindness stops <i>sycophancy</i> but not <i>correlated blind spots</i> — a Sonnet judge shares priors with Sonnet-generated plans and may not catch a failure Sonnet itself is prone to. The only real fix is a cross-family judge. First principles has an honest floor: an LLM judging LLM output can never be fully independent.</div>
+    </section>
+
+    <section class="card sec" id="fp-overfit">
+      <h2>First principle: a gain on data you optimized against is not evidence — generalization is</h2>
+      <p class="sub">What overfitting is, why it's the oldest trap in ML, and why it's the entire point of EvoAgent's gate.</p>
+      <div class="eli5">
+        <span class="tag">In plain words · the heart of the whole project</span>
+        <p style="margin:0 0 8px"><span class="analogy">A student gets the exam paper in advance and memorizes those 10 answers.</span> On that exact paper, they score 95%. Did they get smarter? No — give them a <i>different</i> paper on the same subject and they might score worse than before, because they memorized answers instead of learning the topic. <b>This trap has a name: overfitting.</b> Studying only the leaked questions <i>looks</i> like improvement but isn't real learning.</p>
+        <p style="margin:0 0 8px"><b>This is exactly what we had to guard against.</b> Our automatic teacher improved the plans on the practice questions it was allowed to study (+2.78 points). The honest test: we kept a separate set of questions <b>hidden</b> from it the whole time — a surprise exam it could never have memorized. On the surprise exam, the "improved" version scored <i>worse</i> (−0.042).</p>
+        <p style="margin:0"><b>So the improvement was fake — it had memorized, not learned.</b> And because we'd promised ourselves in advance we'd only ship a real improvement, <b>we did not ship it.</b> That's not a failure of the project — <i>that is the project working.</i> The entire point was to catch exactly this, and it did.</p>
+      </div>
+      <p class="fp-note">The engineer's version:</p>
+      <p class="lead">If you tune anything against a set of examples, you will improve on <i>those examples</i> — that's what optimization does. The question is whether the improvement <b>transfers to examples you didn't tune on</b>. When it doesn't, you've memorized the training set instead of learning the task. That's overfitting, and it's true of a neural net, a decision tree, or — as EvoAgent shows — a compiled prompt.</p>
+      <div class="tiles">
+        <div class="tile good"><div class="v">+2.78pp</div><div class="l">train (what you optimized against)</div></div>
+        <div class="tile bad"><div class="v">−0.042</div><div class="l">held-out (what you didn't)</div></div>
+        <div class="tile warn"><div class="v">the gap</div><div class="l">= the overfit</div></div>
+      </div>
+      <div class="flash"><b>The one guard that makes the number trustworthy:</b> the held-out specs must be <i>truly unseen</i>. That's why <code>valset=trainset</code> at compile time (MIPRO's internal validation never touches the real held-out 4) and why the split is committed as constants, not a random shuffle. Without this guard the −0.042 could be memorization dressed as a result — the scariest failure in any eval system is a <b>silently optimistic number</b>.</div>
+      <div class="eli5">
+        <span class="tag">In plain words · why the fix backfired</span>
+        <p style="margin:0"><span class="analogy">Imagine writing one set of instructions for both a toddler and an adult.</span> If you make them detailed enough for the hard case (the toddler), they become fussy and slow for the easy case (the adult) — and vice versa. That's what happened: the tuning made plans <i>more detailed and verbose</i>, which helped the hardest coding task but <b>hurt the simple ones</b>. One prompt can't be right for both. The real lesson isn't "write a better single prompt" — it's <b>use different prompts for different difficulty levels</b> (send the toddler and the adult to different rooms). That's a genuine finding, not a dead end.</p>
+      </div>
+      <div class="flash gap"><b>The <i>shape</i> is deeper than the number:</b> MIPRO improved the hard spec (+0.17) but broke easy/medium (−0.17 each). It didn't fail randomly — it learned a verbose decomposition that <i>suits one task class and hurts another</i>. First-principles reading: a single artifact optimized over a mixed distribution converges to a compromise that fits no part well. The answer isn't a better single prompt — it's <b>routing</b> (per-class prompts). Same lesson as CodeOrch's RouterBench, one layer down.</div>
+    </section>
+
+    <section class="card sec" id="fp-chain">
+      <h2>The why-chain — every decision traced to its root principle</h2>
+      <p class="sub">Read top-to-bottom: each principle <i>forces</i> the next decision. This is the defensible spine of the whole project.</p>
+      <div class="eli5">
+        <span class="tag">In plain words · how to read this</span>
+        <p style="margin:0 0 8px"><span class="analogy">Every technical choice we made was answering a simple, common-sense worry</span> — the kind anyone would raise. The table below has two columns: the <b>left is the plain worry</b> ("a train gain isn't proof it generalizes"), the <b>right is what we did about it</b> ("hold back a surprise exam"). Nothing on the right was chosen because it was trendy — each row exists <i>only because</i> the worry on its left is real.</p>
+        <p style="margin:0"><b>The takeaway for a non-technical reader:</b> this wasn't "let's try a fancy AI technique." It was a chain of honest questions — <i>how do we know it's better? better on what? did we just memorize? would we ship this?</i> — and the tools are just the answers. The project's real product isn't the prompt; it's the <b>discipline of proving whether a change actually helps before trusting it.</b></p>
+      </div>
+      <table>
+        <tr><th>Root principle</th><th>Forces this decision</th></tr>
+        <tr><td>You can't improve a prompt you can't program</td><td class="k">Wrap the Planner as a DSPy Module with a typed Signature</td></tr>
+        <tr><td>Instruction + examples both matter, jointly</td><td class="k">Use MIPROv2 (searches both), not manual prompt tweaking</td></tr>
+        <tr><td>Keep the comparison honest to production</td><td class="k"><code>dspy.Predict</code> not <code>ChainOfThought</code> — CodeOrch's Planner has no CoT</td></tr>
+        <tr><td>You can't optimize what you can't measure</td><td class="k">Build a metric before compiling anything</td></tr>
+        <tr><td>A metric with no gradient is a no-op</td><td class="k">Drop the deterministic metric (maxed at 1.0) → LLM-as-judge</td></tr>
+        <tr><td>An LLM judge has systematic biases</td><td class="k">Name-blind + quartile-snap + 0.5-anchor + 3 rationales</td></tr>
+        <tr><td>An optimizer needs headroom to show a gain</td><td class="k">Demote the target Sonnet → Haiku (0.867, room to climb)</td></tr>
+        <tr><td>A train gain is not evidence of generalization</td><td class="k">Hold out specs the optimizer never sees; benchmark on them</td></tr>
+        <tr><td>Held-out must be truly unseen or it's theater</td><td class="k"><code>valset=trainset</code> + committed stratified split</td></tr>
+        <tr><td>Decide before you see the result, or you'll rationalize</td><td class="k">Pre-commit the ship gate: Δ&gt;0 AND variance&lt;0.05</td></tr>
+        <tr><td>Honor the data in both directions</td><td class="k">Held-out −0.042 fails the gate → do NOT ship (ADR-2)</td></tr>
+        <tr><td>A mixed distribution defeats a single artifact</td><td class="k">Roadmap: task-class prompt routing, not one compiled prompt</td></tr>
+      </table>
+      <div class="flash win"><b>The one-line thesis this chain proves:</b> EvoAgent isn't "a project that tried to optimize a prompt and failed." It's a project that built the <i>minimum honest apparatus</i> to ask whether prompt optimization generalizes — and had the discipline to report "not here, not yet, and here's exactly why," which is a stronger production signal than any manufactured win.</div>
+    </section>
+  </div>
+
+  <footer>EvoAgent · feature + production + first-principles views · built from the interview Q&amp;A files, the 2-Day Production AI Thinking Intensive, and the DSPy/MIPROv2 literature · fully offline</footer>
+</div>
+
+<script>
+  document.querySelectorAll('.proj-tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.proj-tab').forEach(function(x){x.classList.remove('active');});
+      t.classList.add('active');
+      document.querySelectorAll('.view').forEach(function(b){b.classList.remove('active');});
+      document.getElementById('view-'+t.dataset.view).classList.add('active');
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+  document.querySelectorAll('.nav').forEach(function(nav){
+    nav.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click', function(){
+        nav.querySelectorAll('button').forEach(function(x){x.classList.remove('active');});
+        b.classList.add('active');
+        var view = nav.closest('.view');
+        view.querySelectorAll('.sec').forEach(function(s){s.classList.remove('active');});
+        view.querySelector('#'+b.dataset.sec).classList.add('active');
+      });
+    });
+  });
+</script>
+</body>
+</html>

@@ -2,7 +2,8 @@
 """Run MIPROv2 to optimize the DSPy Planner against the LLM-as-judge metric.
 
 Day 9 deliverable. Reads codeorch's promptfoo.yaml (single source of truth),
-splits 6-train / 4-held-out (reproducibly, by file order — not shuffled),
+splits 6-train / 4-held-out (stratified by difficulty via the committed
+TRAIN_IDS / VAL_IDS constants — reproducible, not shuffled, not file-order),
 runs MIPROv2.compile against the judge metric, persists the optimized program.
 
 Budget guards (explicit, NOT defaults):
